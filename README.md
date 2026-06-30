@@ -1,5 +1,7 @@
 # Palette Studio
 
+**[Open Palette Studio](https://sadeqisaidmohaddes-star.github.io/palette-studio/)**
+
 Generate a color palette, preview it on a live mockup, and **apply it to any real
 website** with a one-click bookmarklet — then export it as code.
 
