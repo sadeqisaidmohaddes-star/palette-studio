@@ -3,12 +3,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   buildSemanticaTokens,
+  contrastRatio,
   generateScheme,
+  hexToRgb,
   normalizeHex,
   randomHex,
   readableTextHex,
   Scheme,
   SemanticaTokens,
+  wcagLabel,
 } from "@/lib/color";
 import {
   Swatch,
@@ -195,20 +198,50 @@ export default function Page() {
             </div>
 
             <div className="palette">
-              {palette.map((s, i) => (
-                <div className="swatch" key={`${s.hex}-${i}`}>
-                  <div className="chip" style={{ background: s.hex }} onClick={() => copy(s.hex, `sw-${i}`)} title="Copy">
-                    <button className="lock" onClick={(e) => { e.stopPropagation(); toggleLock(i); }}
-                      title={s.locked ? "Unlock" : "Lock"}>{s.locked ? "🔒" : "🔓"}</button>
+              {palette.map((s, i) => {
+                const rgb = hexToRgb(s.hex);
+                const white = { r: 255, g: 255, b: 255 };
+                const black = { r: 0, g: 0, b: 0 };
+                const wRatio = rgb ? contrastRatio(rgb, white) : 0;
+                const bRatio = rgb ? contrastRatio(rgb, black) : 0;
+                const wLabel = wcagLabel(wRatio);
+                const bLabel = wcagLabel(bRatio);
+                return (
+                  <div className="swatch" key={`${s.hex}-${i}`}>
+                    <div
+                      className="chip"
+                      style={{ background: s.hex }}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Copy ${s.hex} to clipboard`}
+                      onClick={() => copy(s.hex, `sw-${i}`)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          copy(s.hex, `sw-${i}`);
+                        }
+                      }}
+                      title="Copy"
+                    >
+                      <button className="lock" onClick={(e) => { e.stopPropagation(); toggleLock(i); }}
+                        aria-label={s.locked ? "Unlock swatch" : "Lock swatch"}
+                        title={s.locked ? "Unlock" : "Lock"}>{s.locked ? "🔒" : "🔓"}</button>
+                    </div>
+                    <div className="meta">
+                      <span className="hex">{s.hex}</span>
+                      <div className="contrast">
+                        <span className={`cbadge ${wLabel === "Fail" ? "fail" : "pass"}`}
+                          title={`Contrast vs white: ${wRatio.toFixed(2)}:1 (${wLabel})`}>W {wRatio.toFixed(1)} {wLabel}</span>
+                        <span className={`cbadge ${bLabel === "Fail" ? "fail" : "pass"}`}
+                          title={`Contrast vs black: ${bRatio.toFixed(2)}:1 (${bLabel})`}>B {bRatio.toFixed(1)} {bLabel}</span>
+                      </div>
+                      {copied === `sw-${i}`
+                        ? <span className="flash">copied!</span>
+                        : <button className="link" onClick={() => applyAccent(s.hex)}>set as accent</button>}
+                    </div>
                   </div>
-                  <div className="meta">
-                    <span className="hex">{s.hex}</span>
-                    {copied === `sw-${i}`
-                      ? <span className="flash">copied!</span>
-                      : <button className="link" onClick={() => applyAccent(s.hex)}>set as accent</button>}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </section>
 
